@@ -10,6 +10,10 @@ using System.Data.SQLite;
 using System.Text.Json;
 using System.Net.Http;
 using System.Collections.Concurrent;
+using System.Linq;
+
+// Import advanced threat intelligence modules
+using CyberGuardPro.AdvancedIntel;
 
 namespace CyberGuardPro
 {
@@ -144,33 +148,50 @@ namespace CyberGuardPro
     }
 
     /// <summary>
-    /// SHA-256 hash analysis and threat intelligence
+    /// Advanced SHA-256 hash analysis and threat intelligence
     /// </summary>
     public class HashAnalyzer
     {
         private readonly HashSet<string> _knownMalwareHashes;
         private readonly SHA256 _sha256;
+        private readonly AdvancedThreatIntelligence _advancedIntel;
+        private readonly BehavioralAnalyzer _behavioralAnalyzer;
 
         public HashAnalyzer()
         {
             _knownMalwareHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             _sha256 = SHA256.Create();
+            _advancedIntel = new AdvancedThreatIntelligence();
+            _behavioralAnalyzer = new BehavioralAnalyzer();
             LoadThreatIntelligence();
         }
 
         private void LoadThreatIntelligence()
         {
-            // In production, this would connect to threat intelligence APIs
-            var malwareHashes = new[]
+            // Basic malware hashes
+            var basicHashes = new[]
             {
                 "a1b2c3d4e5f6789abcdef0123456789abcdef0123456789abcdef0123456789ab",
                 "b2c3d4e5f6789abcdef0123456789abcdef0123456789abcdef0123456789abcd1",
                 "c3d4e5f6789abcdef0123456789abcdef0123456789abcdef0123456789abcde12"
             };
 
-            foreach (var hash in malwareHashes)
+            foreach (var hash in basicHashes)
             {
                 _knownMalwareHashes.Add(hash);
+            }
+
+            // Load advanced signatures from ransomware families
+            foreach (var family in new[] { "wannacry", "petya", "ryuk", "maze", "revil", "locky" })
+            {
+                var signature = _advancedIntel.GetFamilySignature(family);
+                if (signature != null)
+                {
+                    foreach (var hash in signature.Hashes)
+                    {
+                        _knownMalwareHashes.Add(hash);
+                    }
+                }
             }
         }
 
@@ -194,11 +215,34 @@ namespace CyberGuardPro
             return _knownMalwareHashes.Contains(fileHash);
         }
 
-        public (string Hash, bool IsMalicious) AnalyzeFile(string filePath)
+        public (string Hash, bool IsMalicious, string? Family) AnalyzeFile(string filePath)
         {
             var hash = CalculateSHA256(filePath);
             var isMalicious = IsMaliciousHash(hash);
-            return (hash, isMalicious);
+            string? family = null;
+
+            if (isMalicious)
+            {
+                // Identify specific ransomware family
+                family = _advancedIntel.IdentifyRansomwareFamily(hash, filePath);
+                
+                if (family != null)
+                {
+                    Console.WriteLine($"Ransomware family identified: {family}");
+                }
+            }
+
+            // Behavioral analysis for unknown threats
+            if (!isMalicious)
+            {
+                var entropy = _behavioralAnalyzer.AnalyzeFileEntropy(filePath);
+                if (entropy > 7.5) // High entropy might indicate encryption
+                {
+                    Console.WriteLine($"High entropy file detected: {filePath} (entropy: {entropy:F2})");
+                }
+            }
+
+            return (hash, isMalicious, family);
         }
     }
 
@@ -373,7 +417,7 @@ namespace CyberGuardPro
     }
 
     /// <summary>
-    /// Real-time ransomware behavior detection
+    /// Advanced real-time ransomware behavior detection
     /// </summary>
     public class RansomwareDetector
     {
@@ -384,6 +428,10 @@ namespace CyberGuardPro
         private readonly HashSet<string> _suspiciousExtensions;
         private readonly HashSet<string> _monitoredExtensions;
         private readonly ConcurrentDictionary<string, List<(DateTime Time, string EventType)>> _fileEvents;
+        private readonly WindowsRegistryMonitor _registryMonitor;
+        private readonly HeuristicEngine _heuristicEngine;
+        private readonly BehavioralAnalyzer _behavioralAnalyzer;
+        private readonly Timer _backgroundMonitoringTimer;
 
         public RansomwareDetector(DatabaseManager dbManager, HashAnalyzer hashAnalyzer, HoneypotManager honeypotManager)
         {
@@ -392,17 +440,42 @@ namespace CyberGuardPro
             _honeypotManager = honeypotManager;
             _watchers = Array.Empty<FileSystemWatcher>();
             
+            // Enhanced suspicious extensions from known ransomware families
             _suspiciousExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                ".encrypted", ".locked", ".crypto", ".crypt", ".enc", ".ransomed"
+                ".encrypted", ".locked", ".crypto", ".crypt", ".enc", ".ransomed",
+                // WannaCry
+                ".wncry", ".wncryt", ".wcry",
+                // Petya/NotPetya  
+                ".encrypted",
+                // Ryuk
+                ".ryuk", ".ryk",
+                // Maze
+                ".maze",
+                // REvil/Sodinokibi
+                ".krab",
+                // Locky variants
+                ".locky", ".zepto", ".odin", ".shit", ".thor",
+                // Other common ransomware extensions
+                ".cerber", ".dharma", ".phobos", ".scarab", ".stop", ".djvu"
             };
 
             _monitoredExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                ".doc", ".docx", ".xls", ".xlsx", ".pdf", ".jpg", ".png", ".mp4", ".zip"
+                ".doc", ".docx", ".xls", ".xlsx", ".pdf", ".jpg", ".png", ".mp4", ".zip",
+                ".ppt", ".pptx", ".txt", ".rtf", ".odt", ".ods", ".odp", ".sql", ".db",
+                ".mdb", ".accdb", ".psd", ".dwg", ".dxf", ".svg", ".ai", ".eps"
             };
 
             _fileEvents = new ConcurrentDictionary<string, List<(DateTime, string)>>();
+            
+            // Initialize advanced monitoring components
+            _registryMonitor = new WindowsRegistryMonitor();
+            _heuristicEngine = new HeuristicEngine();
+            _behavioralAnalyzer = new BehavioralAnalyzer();
+            
+            // Start background monitoring timer (every 5 minutes)
+            _backgroundMonitoringTimer = new Timer(RunBackgroundAnalysis, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5));
         }
 
         public void StartMonitoring(string[] paths)
@@ -468,11 +541,11 @@ namespace CyberGuardPro
                     MonitorFileChanges(filePath, eventType);
                 }
 
-                // Calculate and check hash
-                var (hash, isMalicious) = _hashAnalyzer.AnalyzeFile(filePath);
-                if (isMalicious)
+                // Enhanced hash analysis with family identification
+                var analysisResult = _hashAnalyzer.AnalyzeFile(filePath);
+                if (analysisResult.IsMalicious)
                 {
-                    DetectMaliciousHash(filePath, hash);
+                    DetectMaliciousHash(filePath, analysisResult.Hash, analysisResult.Family);
                 }
             }
             catch (Exception ex)

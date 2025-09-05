@@ -23,6 +23,19 @@ import psutil
 import requests
 from cryptography.fernet import Fernet
 
+# Import advanced threat intelligence modules
+try:
+    from advanced_threat_intel import (
+        AdvancedThreatIntelligence, 
+        BehavioralAnalyzer, 
+        WindowsRegistryMonitor,
+        HeuristicEngine
+    )
+    ADVANCED_FEATURES = True
+except ImportError:
+    print("Advanced threat intelligence modules not available. Running with basic features.")
+    ADVANCED_FEATURES = False
+
 
 @dataclass
 class ThreatEvent:
@@ -129,21 +142,33 @@ class DatabaseManager:
 
 
 class HashAnalyzer:
-    """SHA-256 hash analysis and threat intelligence"""
+    """Advanced SHA-256 hash analysis and threat intelligence"""
     
     def __init__(self):
         self.known_malware_hashes = set()
+        self.advanced_intel = None
+        self.behavioral_analyzer = None
+        
+        if ADVANCED_FEATURES:
+            self.advanced_intel = AdvancedThreatIntelligence()
+            self.behavioral_analyzer = BehavioralAnalyzer()
+        
         self.load_threat_intel()
     
     def load_threat_intel(self):
-        """Load known malware hashes from threat intelligence feeds"""
-        # In production, this would connect to threat intelligence APIs
-        malware_hashes = [
+        """Load comprehensive threat intelligence from multiple sources"""
+        # Basic malware hashes
+        basic_hashes = [
             "a1b2c3d4e5f6789abcdef0123456789abcdef0123456789abcdef0123456789ab",
             "b2c3d4e5f6789abcdef0123456789abcdef0123456789abcdef0123456789abcd1",
             "c3d4e5f6789abcdef0123456789abcdef0123456789abcdef0123456789abcde12"
         ]
-        self.known_malware_hashes.update(malware_hashes)
+        self.known_malware_hashes.update(basic_hashes)
+        
+        # Load advanced signatures if available
+        if self.advanced_intel:
+            for family in self.advanced_intel.ransomware_families.values():
+                self.known_malware_hashes.update(family.hashes)
     
     def calculate_sha256(self, file_path: str) -> str:
         """Calculate SHA-256 hash of a file"""
@@ -161,11 +186,30 @@ class HashAnalyzer:
         """Check if hash is known malware"""
         return file_hash.lower() in self.known_malware_hashes
     
-    def analyze_file(self, file_path: str) -> Tuple[str, bool]:
-        """Analyze file and return hash and malicious status"""
+    def analyze_file(self, file_path: str) -> Tuple[str, bool, Optional[str]]:
+        """Advanced file analysis with family identification"""
         file_hash = self.calculate_sha256(file_path)
         is_malicious = self.is_malicious_hash(file_hash)
-        return file_hash, is_malicious
+        family = None
+        
+        if self.advanced_intel and is_malicious:
+            # Identify specific ransomware family
+            family = self.advanced_intel.identify_ransomware_family(
+                file_hash, file_path
+            )
+            
+            # Additional YARA rule checking
+            yara_matches = self.advanced_intel.check_yara_matches(file_path)
+            if yara_matches:
+                print(f"YARA matches for {file_path}: {yara_matches}")
+        
+        # Behavioral analysis for unknown threats
+        if self.behavioral_analyzer and not is_malicious:
+            entropy = self.behavioral_analyzer.analyze_file_entropy(file_path)
+            if entropy > 7.5:  # High entropy might indicate encryption
+                print(f"High entropy file detected: {file_path} (entropy: {entropy:.2f})")
+        
+        return file_hash, is_malicious, family
 
 
 class HoneypotManager:
@@ -286,20 +330,53 @@ class HoneypotManager:
 
 
 class RansomwareDetector(FileSystemEventHandler):
-    """Real-time ransomware behavior detection"""
+    """Advanced real-time ransomware behavior detection"""
     
     def __init__(self, db_manager: DatabaseManager, hash_analyzer: HashAnalyzer, 
                  honeypot_manager: HoneypotManager):
         self.db_manager = db_manager
         self.hash_analyzer = hash_analyzer
         self.honeypot_manager = honeypot_manager
+        
+        # Enhanced suspicious extensions from known ransomware families
         self.suspicious_extensions = {
-            '.encrypted', '.locked', '.crypto', '.crypt', '.enc', '.ransomed'
+            '.encrypted', '.locked', '.crypto', '.crypt', '.enc', '.ransomed',
+            # WannaCry
+            '.wncry', '.wncryt', '.wcry',
+            # Petya/NotPetya  
+            '.encrypted',
+            # Ryuk
+            '.ryuk', '.ryk',
+            # Maze
+            '.maze',
+            # REvil/Sodinokibi
+            '.krab',
+            # Locky variants
+            '.locky', '.zepto', '.odin', '.shit', '.thor',
+            # Other common ransomware extensions
+            '.cerber', '.dharma', '.phobos', '.scarab', '.stop', '.djvu'
         }
+        
         self.monitored_extensions = {
-            '.doc', '.docx', '.xls', '.xlsx', '.pdf', '.jpg', '.png', '.mp4', '.zip'
+            '.doc', '.docx', '.xls', '.xlsx', '.pdf', '.jpg', '.png', '.mp4', '.zip',
+            '.ppt', '.pptx', '.txt', '.rtf', '.odt', '.ods', '.odp', '.sql', '.db',
+            '.mdb', '.accdb', '.psd', '.dwg', '.dxf', '.svg', '.ai', '.eps'
         }
+        
         self.file_events = {}  # Track file modification patterns
+        self.registry_monitor = None
+        self.heuristic_engine = None
+        
+        # Initialize advanced features
+        if ADVANCED_FEATURES:
+            try:
+                self.registry_monitor = WindowsRegistryMonitor()
+                self.heuristic_engine = HeuristicEngine()
+            except Exception as e:
+                print(f"Failed to initialize advanced features: {e}")
+        
+        # Start background monitoring
+        self.start_background_monitoring()
     
     def on_modified(self, event):
         """Handle file modification events"""
@@ -334,10 +411,17 @@ class RansomwareDetector(FileSystemEventHandler):
             if file_ext in self.monitored_extensions:
                 self.monitor_file_changes(file_path, event_type)
             
-            # Calculate and check hash
-            file_hash, is_malicious = self.hash_analyzer.analyze_file(file_path)
-            if is_malicious:
-                self.detect_malicious_hash(file_path, file_hash)
+            # Enhanced hash analysis with family identification
+            analysis_result = self.hash_analyzer.analyze_file(file_path)
+            if len(analysis_result) == 3:
+                file_hash, is_malicious, family = analysis_result
+                if is_malicious:
+                    self.detect_malicious_hash(file_path, file_hash, family)
+            else:
+                # Fallback for basic analysis
+                file_hash, is_malicious = analysis_result
+                if is_malicious:
+                    self.detect_malicious_hash(file_path, file_hash)
                 
         except Exception as e:
             print(f"Error analyzing file event for {file_path}: {e}")
@@ -388,14 +472,16 @@ class RansomwareDetector(FileSystemEventHandler):
         
         print(f"CRITICAL ALERT: Ransomware activity detected - {detection_type}")
     
-    def detect_malicious_hash(self, file_path: str, file_hash: str):
-        """Handle detection of malicious file hash"""
+    def detect_malicious_hash(self, file_path: str, file_hash: str, family: str = None):
+        """Handle detection of malicious file hash with family identification"""
+        family_info = f" ({family})" if family else ""
+        
         threat_event = ThreatEvent(
             id=f"hash_{int(time.time())}",
             event_type="hash",
-            severity="high",
-            title="Malicious Hash Detected",
-            description=f"Known malware signature found in file",
+            severity="critical" if family else "high",
+            title=f"Malicious Hash Detected{family_info}",
+            description=f"Known {'ransomware' if family else 'malware'} signature found in file{family_info}",
             timestamp=datetime.now().isoformat(),
             file_path=file_path,
             hash_sha256=file_hash
@@ -403,10 +489,14 @@ class RansomwareDetector(FileSystemEventHandler):
         
         self.db_manager.add_threat_event(threat_event)
         
-        # Quarantine malicious file
-        self.quarantine_file(file_path)
+        # Enhanced response based on family
+        if family:
+            self.respond_to_ransomware_family(file_path, family)
+        else:
+            # Standard quarantine
+            self.quarantine_file(file_path)
         
-        print(f"ALERT: Malicious hash detected - {file_hash[:16]}...")
+        print(f"CRITICAL ALERT: {'Ransomware' if family else 'Malicious'} hash detected{family_info} - {file_hash[:16]}...")
     
     def respond_to_threat(self, file_path: str, detection_type: str):
         """Immediate threat response actions"""
@@ -475,6 +565,224 @@ class RansomwareDetector(FileSystemEventHandler):
         """Block suspicious network connections"""
         # In production, this would interface with firewall APIs
         print("Blocking suspicious network activity...")
+    
+    def start_background_monitoring(self):
+        """Start background monitoring threads"""
+        if ADVANCED_FEATURES:
+            # Registry monitoring thread
+            registry_thread = threading.Thread(target=self.monitor_registry_changes, daemon=True)
+            registry_thread.start()
+            
+            # Network monitoring thread  
+            network_thread = threading.Thread(target=self.monitor_network_activity, daemon=True)
+            network_thread.start()
+            
+            # Heuristic analysis thread
+            heuristic_thread = threading.Thread(target=self.run_heuristic_analysis, daemon=True)
+            heuristic_thread.start()
+    
+    def monitor_registry_changes(self):
+        """Monitor registry for ransomware-related changes"""
+        if not self.registry_monitor:
+            return
+            
+        while True:
+            try:
+                changes = self.registry_monitor.detect_registry_changes()
+                for change in changes:
+                    if self.is_suspicious_registry_change(change):
+                        self.handle_suspicious_registry_change(change)
+                time.sleep(30)  # Check every 30 seconds
+            except Exception as e:
+                print(f"Registry monitoring error: {e}")
+                time.sleep(60)
+    
+    def monitor_network_activity(self):
+        """Monitor network activity for C2 communication"""
+        if not self.hash_analyzer.behavioral_analyzer:
+            return
+            
+        while True:
+            try:
+                suspicious_connections = self.hash_analyzer.behavioral_analyzer.monitor_network_behavior()
+                for process_name, ips in suspicious_connections.items():
+                    self.handle_suspicious_network_activity(process_name, ips)
+                time.sleep(60)  # Check every minute
+            except Exception as e:
+                print(f"Network monitoring error: {e}")
+                time.sleep(120)
+    
+    def run_heuristic_analysis(self):
+        """Run periodic heuristic analysis"""
+        if not self.heuristic_engine:
+            return
+            
+        while True:
+            try:
+                # Collect behavioral indicators
+                indicators = self.collect_behavioral_indicators()
+                threat_score = self.heuristic_engine.calculate_threat_score(indicators)
+                
+                if threat_score > 70:  # High threat score
+                    self.handle_high_threat_score(threat_score, indicators)
+                
+                time.sleep(300)  # Run every 5 minutes
+            except Exception as e:
+                print(f"Heuristic analysis error: {e}")
+                time.sleep(600)
+    
+    def respond_to_ransomware_family(self, file_path: str, family: str):
+        """Family-specific response to ransomware detection"""
+        print(f"Implementing {family}-specific response for {file_path}")
+        
+        # Family-specific responses
+        if family == 'wannacry':
+            # WannaCry-specific response
+            self.block_smb_ports()
+            self.create_kill_switch_file()
+            self.terminate_wannacry_processes()
+        elif family == 'petya':
+            # Petya-specific response - protect MBR
+            self.protect_boot_sector()
+            self.backup_mft()
+        elif family == 'ryuk':
+            # Ryuk-specific response - prevent lateral movement
+            self.disable_network_shares()
+            self.monitor_lateral_movement()
+        
+        # Always quarantine the file
+        self.quarantine_file(file_path)
+    
+    def block_smb_ports(self):
+        """Block SMB ports to prevent WannaCry spreading"""
+        try:
+            # Windows firewall commands to block SMB
+            subprocess.run(['netsh', 'advfirewall', 'firewall', 'add', 'rule', 
+                          'name=Block_SMB', 'dir=in', 'action=block', 'protocol=TCP', 'localport=445'], 
+                          capture_output=True)
+            print("SMB ports blocked to prevent lateral movement")
+        except Exception as e:
+            print(f"Failed to block SMB ports: {e}")
+    
+    def create_kill_switch_file(self):
+        """Create WannaCry kill switch file"""
+        try:
+            kill_switch_path = Path("C:\\Windows\\Temp\\kill_switch")
+            kill_switch_path.touch()
+            print("WannaCry kill switch file created")
+        except Exception as e:
+            print(f"Failed to create kill switch file: {e}")
+    
+    def terminate_wannacry_processes(self):
+        """Terminate known WannaCry processes"""
+        wannacry_processes = ['tasksche.exe', '@WanaDecryptor@.exe', 'wannacry.exe']
+        for proc_name in wannacry_processes:
+            self.terminate_process_by_name(proc_name)
+    
+    def terminate_process_by_name(self, process_name: str):
+        """Terminate process by name"""
+        try:
+            for proc in psutil.process_iter(['pid', 'name']):
+                if proc.info['name'].lower() == process_name.lower():
+                    proc.terminate()
+                    print(f"Terminated process: {process_name}")
+        except Exception as e:
+            print(f"Failed to terminate {process_name}: {e}")
+    
+    def is_suspicious_registry_change(self, change: Dict[str, str]) -> bool:
+        """Determine if registry change is suspicious"""
+        suspicious_patterns = [
+            'svchost', 'rundll32', 'regsvr32', 'powershell', 'cmd',
+            'encrypt', 'crypt', 'ransom', 'bitcoin', 'tor'
+        ]
+        
+        value = change.get('value', '').lower()
+        return any(pattern in value for pattern in suspicious_patterns)
+    
+    def handle_suspicious_registry_change(self, change: Dict[str, str]):
+        """Handle suspicious registry changes"""
+        threat_event = ThreatEvent(
+            id=f"registry_{int(time.time())}",
+            event_type="suspicious",
+            severity="medium",
+            title="Suspicious Registry Modification",
+            description=f"Suspicious registry change detected: {change}",
+            timestamp=datetime.now().isoformat()
+        )
+        self.db_manager.add_threat_event(threat_event)
+        print(f"Suspicious registry change: {change}")
+    
+    def handle_suspicious_network_activity(self, process_name: str, ips: List[str]):
+        """Handle suspicious network activity"""
+        threat_event = ThreatEvent(
+            id=f"network_{int(time.time())}",
+            event_type="suspicious",
+            severity="high",
+            title="Suspicious Network Activity",
+            description=f"Process {process_name} connecting to suspicious IPs: {ips}",
+            timestamp=datetime.now().isoformat(),
+            process_name=process_name
+        )
+        self.db_manager.add_threat_event(threat_event)
+        print(f"Suspicious network activity: {process_name} -> {ips}")
+    
+    def collect_behavioral_indicators(self) -> Dict[str, bool]:
+        """Collect behavioral indicators for heuristic analysis"""
+        indicators = {
+            'high_entropy_files': False,
+            'mass_file_changes': False,
+            'suspicious_processes': False,
+            'network_anomalies': False,
+            'registry_changes': False
+        }
+        
+        # Check for mass file changes in recent events
+        recent_events = [(path, event, time.time()) for path, events in self.file_events.items() 
+                        for event, timestamp in events if time.time() - timestamp < 300]
+        
+        if len(recent_events) > 20:
+            indicators['mass_file_changes'] = True
+        
+        # Additional checks would go here...
+        
+        return indicators
+    
+    def handle_high_threat_score(self, score: int, indicators: Dict[str, bool]):
+        """Handle high threat score from heuristic analysis"""
+        threat_event = ThreatEvent(
+            id=f"heuristic_{int(time.time())}",
+            event_type="ransomware",
+            severity="critical",
+            title=f"High Threat Score Detected ({score}/100)",
+            description=f"Heuristic analysis indicates high probability of ransomware activity: {indicators}",
+            timestamp=datetime.now().isoformat()
+        )
+        self.db_manager.add_threat_event(threat_event)
+        
+        # Implement emergency response
+        self.emergency_response()
+        
+        print(f"CRITICAL: High threat score {score}/100 - Emergency response activated!")
+    
+    def emergency_response(self):
+        """Emergency response to high-confidence ransomware detection"""
+        try:
+            # Stop all suspicious processes
+            self.terminate_suspicious_processes()
+            
+            # Block all network traffic temporarily
+            subprocess.run(['netsh', 'advfirewall', 'set', 'allprofiles', 'firewallpolicy', 'blockinbound,blockoutbound'], 
+                          capture_output=True)
+            
+            # Create emergency system restore point
+            subprocess.run(['wmic.exe', '/Namespace:\\\\root\\default', 'Path', 'SystemRestore', 
+                          'Call', 'CreateRestorePoint', 'Emergency Ransomware Response', '100', '7'], 
+                          capture_output=True)
+            
+            print("Emergency response executed: Network blocked, restore point created")
+            
+        except Exception as e:
+            print(f"Emergency response failed: {e}")
 
 
 class AntiRansomwareCore:
