@@ -8,35 +8,56 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 218 23% 5%;
+    --foreground: 210 40% 98%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card: 218 23% 8%;
+    --card-foreground: 210 40% 95%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover: 218 23% 8%;
+    --popover-foreground: 210 40% 98%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 200 100% 50%;
+    --primary-foreground: 218 23% 5%;
+    --primary-glow: 200 100% 60%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 156 100% 50%;
+    --secondary-foreground: 218 23% 5%;
+    --secondary-glow: 156 100% 60%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 218 23% 12%;
+    --muted-foreground: 217 10% 60%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 200 100% 50%;
+    --accent-foreground: 218 23% 5%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 90% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --warning: 43 100% 55%;
+    --warning-foreground: 218 23% 5%;
 
-    --radius: 0.5rem;
+    --success: 156 100% 50%;
+    --success-foreground: 218 23% 5%;
+
+    --border: 218 23% 15%;
+    --input: 218 23% 12%;
+    --ring: 200 100% 50%;
+
+    --radius: 0.75rem;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(200 100% 50%), hsl(156 100% 50%));
+    --gradient-danger: linear-gradient(135deg, hsl(0 90% 60%), hsl(0 90% 45%));
+    --gradient-card: linear-gradient(135deg, hsl(218 23% 8% / 0.8), hsl(218 23% 12% / 0.8));
+    
+    /* Shadows */
+    --shadow-cyber: 0 0 30px hsl(200 100% 50% / 0.3);
+    --shadow-danger: 0 0 30px hsl(0 90% 60% / 0.3);
+    --shadow-success: 0 0 30px hsl(156 100% 50% / 0.3);
+    
+    /* Animations */
+    --transition-cyber: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     --sidebar-background: 0 0% 98%;
 
