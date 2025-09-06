@@ -1,19 +1,23 @@
-import { Shield, Activity, AlertTriangle } from "lucide-react";
+import { Shield, Activity, AlertTriangle, Lock } from "lucide-react";
+import hiddenHydraLogo from "@/assets/hidden-hydra-logo.png";
 
 export function DashboardHeader() {
   return (
     <div className="relative overflow-hidden rounded-lg border bg-gradient-card p-8 backdrop-blur-sm">
       <div className="relative z-10">
-        <div className="flex items-center gap-3 mb-4">
-          <Shield className="w-8 h-8 text-primary" />
-          <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-            CyberGuard Pro
-          </h1>
+        <div className="flex items-center gap-4 mb-4">
+          <img src={hiddenHydraLogo} alt="Hidden Hydra" className="w-12 h-12" />
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              Hidden Hydra
+            </h1>
+            <Lock className="w-6 h-6 text-secondary" />
+          </div>
         </div>
         
         <p className="text-muted-foreground mb-6 max-w-2xl">
-          Advanced Anti-Ransomware Protection System with Real-time Threat Detection, 
-          Honeypot Monitoring, and SHA-256 Hash Analysis
+          Multi-Layered Ransomware Defense System with Advanced Behavioral Analysis, 
+          Machine Learning Detection, and Real-time Threat Intelligence
         </p>
 
         <div className="flex items-center gap-6">
