@@ -17,24 +17,24 @@ All colors MUST be HSL.
     --popover: 218 23% 8%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 274 100% 45%;
-    --primary-foreground: 218 23% 5%;
-    --primary-glow: 274 100% 55%;
+    --primary: 280 85% 60%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 280 100% 70%;
 
-    --secondary: 43 100% 55%;
+    --secondary: 45 95% 65%;
     --secondary-foreground: 218 23% 5%;
-    --secondary-glow: 43 100% 65%;
+    --secondary-glow: 45 100% 75%;
 
     --muted: 218 23% 12%;
     --muted-foreground: 217 10% 60%;
 
-    --accent: 274 100% 45%;
-    --accent-foreground: 218 23% 5%;
+    --accent: 280 85% 60%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 90% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --warning: 43 100% 55%;
+    --warning: 45 95% 65%;
     --warning-foreground: 218 23% 5%;
 
     --success: 156 100% 50%;
@@ -42,17 +42,17 @@ All colors MUST be HSL.
 
     --border: 218 23% 15%;
     --input: 218 23% 12%;
-    --ring: 274 100% 45%;
+    --ring: 280 85% 60%;
 
     --radius: 0.75rem;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(274 100% 45%), hsl(43 100% 55%));
+    --gradient-primary: linear-gradient(135deg, hsl(280 85% 60%), hsl(45 95% 65%));
     --gradient-danger: linear-gradient(135deg, hsl(0 90% 60%), hsl(0 90% 45%));
     --gradient-card: linear-gradient(135deg, hsl(218 23% 8% / 0.8), hsl(218 23% 12% / 0.8));
     
     /* Shadows */
-    --shadow-cyber: 0 0 30px hsl(274 100% 45% / 0.3);
+    --shadow-cyber: 0 0 30px hsl(280 85% 60% / 0.3);
     --shadow-danger: 0 0 30px hsl(0 90% 60% / 0.3);
     --shadow-success: 0 0 30px hsl(156 100% 50% / 0.3);
     
