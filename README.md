@@ -1,73 +1,96 @@
-# Welcome to your Lovable project
+# Hidden Hydra - Sistema Anti-Ransomware
 
-## Project info
+## Configuração em Ambiente Windows Virtual
 
-**URL**: https://lovable.dev/projects/3f96b572-3233-4ecb-b48a-5936bd993617
+### 🖥️ Pré-requisitos da Máquina Virtual
 
-## How can I edit this code?
+#### Especificações Mínimas da VM:
+- **SO**: Windows 10/11 ou Windows Server 2019/2022
+- **RAM**: 8GB (mínimo 4GB)
+- **Armazenamento**: 50GB disponíveis
+- **Processador**: 2 cores virtuais (4 recomendado)
+- **Rede**: Conexão com internet ativa
 
-There are several ways of editing your application.
+### 📦 Instalação Automática
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/3f96b572-3233-4ecb-b48a-5936bd993617) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```powershell
+# Execute como Administrador
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+.\backend\windows_installer.ps1
 ```
 
-**Edit a file directly in GitHub**
+### 🔧 Configuração Manual Passo a Passo
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+#### Etapa 1: Preparação do Sistema
+```powershell
+# Abrir PowerShell como Administrador
+systeminfo | findstr /B /C:"OS Name" /C:"OS Version"
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope LocalMachine
+```
 
-**Use GitHub Codespaces**
+#### Etapa 2: Instalação do Python
+```powershell
+# Instalar Python 3.11+ via Microsoft Store ou python.org
+# IMPORTANTE: Marcar "Add Python to PATH"
+python --version
+pip --version
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+#### Etapa 3: Configuração de Diretórios
+```powershell
+New-Item -ItemType Directory -Path "C:\HiddenHydra" -Force
+New-Item -ItemType Directory -Path "C:\HiddenHydra\logs" -Force
+New-Item -ItemType Directory -Path "C:\honeypots\finance" -Force
+New-Item -ItemType Directory -Path "C:\honeypots\database" -Force
+New-Item -ItemType Directory -Path "C:\honeypots\personal" -Force
+New-Item -ItemType Directory -Path "C:\honeypots\backup" -Force
+```
 
-## What technologies are used for this project?
+#### Etapa 4: Instalação das Dependências
+```powershell
+cd C:\HiddenHydra
+# Copiar arquivos .py do backend para C:\HiddenHydra
+pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-This project is built with:
+#### Etapa 5: Configuração de Segurança
+```powershell
+# Exclusões do Windows Defender
+Add-MpPreference -ExclusionPath "C:\HiddenHydra"
+Add-MpPreference -ExclusionPath "C:\honeypots"
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+# Regras de firewall
+New-NetFirewallRule -DisplayName "Hidden Hydra" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
+```
 
-## How can I deploy this project?
+#### Etapa 6: Criação dos Honeypots
+```powershell
+python create_honeypots.py
+Get-ChildItem C:\honeypots -Recurse
+```
 
-Simply open [Lovable](https://lovable.dev/projects/3f96b572-3233-4ecb-b48a-5936bd993617) and click on Share -> Publish.
+#### Etapa 7: Configuração como Serviço
+```powershell
+pip install pywin32
+python hidden_hydra_service.py install
+sc config HiddenHydra start= auto
+net start HiddenHydra
+```
 
-## Can I connect a custom domain to my Lovable project?
+### 🔍 Verificação da Instalação
+```powershell
+sc query HiddenHydra
+Get-Content C:\HiddenHydra\logs\hidden_hydra.log -Tail 10
+Test-NetConnection api.virustotal.com -Port 443
+```
 
-Yes, you can!
+### 🛠️ Troubleshooting
+- Execute sempre como Administrador
+- Verifique se Python está no PATH
+- Reinstale dependências se necessário: `pip install -r requirements.txt --force-reinstall`
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+### 📞 Suporte
+- **Logs**: `C:\HiddenHydra\logs\`
+- **Config**: `C:\HiddenHydra\config.json`
+- **Database**: `C:\HiddenHydra\enhanced_threats.db`

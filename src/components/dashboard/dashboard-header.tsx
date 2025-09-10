@@ -1,17 +1,16 @@
 import { Shield, Activity, AlertTriangle, Lock } from "lucide-react";
-import hiddenHydraLogo from "@/assets/hidden-hydra-logo.png";
 
 export function DashboardHeader() {
   return (
     <div className="relative overflow-hidden rounded-lg border bg-gradient-card p-8 backdrop-blur-sm">
       <div className="relative z-10">
         <div className="flex items-center gap-4 mb-4">
-          <img src={hiddenHydraLogo} alt="Hidden Hydra" className="w-12 h-12" />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <Lock className="w-10 h-10 text-primary" />
             <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
               Hidden Hydra
             </h1>
-            <Lock className="w-6 h-6 text-secondary" />
+            <Shield className="w-8 h-8 text-secondary" />
           </div>
         </div>
         

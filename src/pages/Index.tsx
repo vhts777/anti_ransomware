@@ -25,62 +25,14 @@ interface HoneypotStatus {
 
 const Index = () => {
   const [stats, setStats] = useState({
-    threatsBlocked: 1247,
-    activeHoneypots: 8,
-    hashesAnalyzed: 15847,
-    systemUptime: "99.97%"
+    threatsBlocked: 0,
+    activeHoneypots: 0,
+    hashesAnalyzed: 0,
+    systemUptime: "0%"
   });
 
-  const [recentAlerts] = useState([
-    {
-      id: "1",
-      type: "ransomware" as const,
-      severity: "critical" as const,
-      title: "Ransomware Activity Detected",
-      description: "Suspicious file encryption behavior detected on endpoint WIN-SVR-01",
-      timestamp: "2024-01-15 14:23:17",
-      source: "192.168.1.100",
-      hash: "a1b2c3d4e5f6789abcdef0123456789abcdef0123456789abcdef0123456789ab"
-    },
-    {
-      id: "2",
-      type: "honeypot" as const,
-      severity: "high" as const,
-      title: "Honeypot Triggered",
-      description: "File access attempt detected on decoy documents in honeypot-finance-01",
-      timestamp: "2024-01-15 14:18:45",
-      source: "192.168.1.75"
-    },
-    {
-      id: "3",
-      type: "hash" as const,
-      severity: "medium" as const,
-      title: "Malicious Hash Detected",
-      description: "Known malware signature found in uploaded file",
-      timestamp: "2024-01-15 14:15:32",
-      hash: "b2c3d4e5f6789abcdef0123456789abcdef0123456789abcdef0123456789abcd1"
-    }
-  ]);
-
-  const [honeypots] = useState<HoneypotStatus[]>([
-    { id: "hp-01", name: "Finance Documents", type: "File Trap", status: "active", lastActivity: "2min ago" },
-    { id: "hp-02", name: "Database Decoy", type: "DB Trap", status: "triggered", lastActivity: "5min ago" },
-    { id: "hp-03", name: "Email Archive", type: "File Trap", status: "active", lastActivity: "12min ago" },
-    { id: "hp-04", name: "Backup Server", type: "Service Trap", status: "active", lastActivity: "45min ago" }
-  ]);
-
-  // Simulate real-time updates
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setStats(prev => ({
-        ...prev,
-        threatsBlocked: prev.threatsBlocked + Math.floor(Math.random() * 3),
-        hashesAnalyzed: prev.hashesAnalyzed + Math.floor(Math.random() * 10)
-      }));
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
+  const [recentAlerts] = useState([]);
+  const [honeypots] = useState<HoneypotStatus[]>([]);
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -125,9 +77,13 @@ const Index = () => {
               <h2 className="text-xl font-semibold">Recent Threats</h2>
             </div>
             <div className="space-y-4">
-              {recentAlerts.map((alert) => (
-                <ThreatAlert key={alert.id} {...alert} />
-              ))}
+              {recentAlerts.length > 0 ? (
+                recentAlerts.map((alert) => (
+                  <ThreatAlert key={alert.id} {...alert} />
+                ))
+              ) : (
+                <p className="text-muted-foreground text-center py-8">No threats detected</p>
+              )}
             </div>
           </Card>
 
@@ -138,26 +94,30 @@ const Index = () => {
               <h2 className="text-xl font-semibold">Honeypot Status</h2>
             </div>
             <div className="space-y-4">
-              {honeypots.map((honeypot) => (
-                <div key={honeypot.id} className="flex items-center justify-between p-4 bg-card/50 rounded-lg border">
-                  <div>
-                    <h4 className="font-medium">{honeypot.name}</h4>
-                    <p className="text-sm text-muted-foreground">{honeypot.type}</p>
+              {honeypots.length > 0 ? (
+                honeypots.map((honeypot) => (
+                  <div key={honeypot.id} className="flex items-center justify-between p-4 bg-card/50 rounded-lg border">
+                    <div>
+                      <h4 className="font-medium">{honeypot.name}</h4>
+                      <p className="text-sm text-muted-foreground">{honeypot.type}</p>
+                    </div>
+                    <div className="text-right">
+                      <Badge 
+                        variant={
+                          honeypot.status === "active" ? "default" : 
+                          honeypot.status === "triggered" ? "destructive" : "secondary"
+                        }
+                        className="mb-1"
+                      >
+                        {honeypot.status}
+                      </Badge>
+                      <p className="text-xs text-muted-foreground">{honeypot.lastActivity}</p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <Badge 
-                      variant={
-                        honeypot.status === "active" ? "default" : 
-                        honeypot.status === "triggered" ? "destructive" : "secondary"
-                      }
-                      className="mb-1"
-                    >
-                      {honeypot.status}
-                    </Badge>
-                    <p className="text-xs text-muted-foreground">{honeypot.lastActivity}</p>
-                  </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="text-muted-foreground text-center py-8">No honeypots configured</p>
+              )}
             </div>
           </Card>
         </div>
